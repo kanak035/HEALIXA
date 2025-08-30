@@ -1,0 +1,64 @@
+# Updated docker-compose.yml with nginx reverse proxy
+version: "3.9"
+
+services:
+  # Nginx reverse proxy
+  nginx:
+    build:
+      context: .
+      dockerfile: Dockerfile.nginx
+    ports:
+      - "80:80"
+    depends_on:
+      - frontend
+      - backend
+    networks:
+      - healthcare-network
+    restart: unless-stopped
+
+  # React frontend
+  frontend:
+    build: .
+    ports:
+      - "5173:5173"
+    volumes:
+      - .:/app
+      - /app/node_modules
+    depends_on:
+      - backend
+    networks:
+      - healthcare-network
+    environment:
+      - VITE_API_URL=http://backend:3000
+    restart: unless-stopped
+
+  # Node.js backend
+  backend:
+    build: ./backend
+    depends_on:
+      - mongodb
+    networks:
+      - healthcare-network
+    environment:
+      - MONGO_URI=mongodb://admin:password@mongodb:27017/mydb?authSource=admin
+    ports:
+      - "5000:5000"
+
+  mongodb:
+    image: mongo:6.0
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - healthcare-network
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=admin
+      - MONGO_INITDB_ROOT_PASSWORD=password
+    restart: unless-stopped
+
+networks:
+  healthcare-network:
+
+volumes:
+  mongodb_data:
